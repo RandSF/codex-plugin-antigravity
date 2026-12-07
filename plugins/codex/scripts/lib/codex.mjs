@@ -83,15 +83,16 @@ export function codexAuthStatus() {
  * @returns {string[]}
  */
 export function buildCodexArgs(o) {
+  const args = ["exec"];
+  if (o.effort) args.push("-c", `model_reasoning_effort=${JSON.stringify(o.effort)}`);
   if (o.socket) {
     // cwd, sandbox and model were set on thread/start. Remote exec accepts
     // the UUID and prompt, and reuses the shared server's thread settings.
-    return ["exec", "--remote", `unix://${o.socket}`, "resume", o.threadId, o.prompt];
+    return [...args, "--remote", `unix://${o.socket}`, "resume", o.threadId, o.prompt];
   }
-  const args = ["exec"];
 
   if (o.kind === "review") {
-    args.push("review");
+    args.push("-s", "read-only", "review");
   }
 
   if (o.model) {

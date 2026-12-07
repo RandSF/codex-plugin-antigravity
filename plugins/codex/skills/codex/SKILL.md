@@ -65,9 +65,7 @@ node "$RUNNER" <command> [args…]
     `node "$RUNNER" status <id>` and fetch `node "$RUNNER" result <id>`. Do NOT
     sit blocking on a foreground call for a long task.
 
-  Note: the runner uses `codex exec` (non-interactive) with a `-s` sandbox, so
-  Codex never pauses for an approval prompt and never waits on stdin — a
-  foreground run that seems "stuck" is just Codex still working, not hung.
+  Forward explicit model and reasoning-effort preferences via `--model` and `--effort`. See `codex-cli-runtime` for shared desktop sessions and local fallback.
 
 ## Rules
 

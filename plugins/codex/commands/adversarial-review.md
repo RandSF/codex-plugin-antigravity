@@ -1,6 +1,6 @@
 ---
 description: Run a steerable Codex review that challenges the implementation approach and design
-argument-hint: '[--wait|--background] [--base <ref>] [--scope auto|working-tree|branch] [focus ...]'
+argument-hint: '[--wait|--background] [--base <ref>] [--model <name>] [--effort <level>] [--scope auto|working-tree|branch] [focus ...]'
 allowed-tools: Bash
 ---
 
@@ -15,7 +15,7 @@ Core constraint:
 
 Execution:
 - Uses the same review-target selection as `/codex:review` (working tree by default, `--base <ref>` for a branch diff).
-- Unlike `/codex:review`, any free text after the flags is passed through as extra focus for the challenge.
+- Any free text after the flags is passed through as extra focus for the challenge.
 - `--background` detaches the run; otherwise it blocks in the foreground.
 
 Run:

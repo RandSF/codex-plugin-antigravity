@@ -1,6 +1,6 @@
 ---
 description: Run a read-only Codex code review of your local git changes
-argument-hint: '[--wait|--background] [--base <ref>] [--scope auto|working-tree|branch]'
+argument-hint: '[--wait|--background] [--base <ref>] [--model <name>] [--effort <level>] [--scope auto|working-tree|branch] [focus ...]'
 allowed-tools: Bash
 ---
 
@@ -13,7 +13,7 @@ Core constraint:
 - Your only job is to run the review and return Codex's output exactly as-is.
 
 Execution:
-- The runner detects the review target (working-tree changes by default, or a branch diff with `--base <ref>`), guards against empty diffs, and runs `codex exec review`.
+- The runner detects the review target (working-tree changes by default, or a branch diff with `--base <ref>`), guards against empty diffs, and uses native review for an unqualified request. A trailing focus selects a scoped read-only task.
 - If the arguments include `--background`, the runner detaches the run and returns a job ID immediately.
 - Otherwise the review runs in the foreground and blocks until Codex finishes.
 - Pass the user's arguments through unchanged.

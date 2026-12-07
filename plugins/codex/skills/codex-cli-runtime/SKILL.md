@@ -5,8 +5,7 @@ description: Internal contract for invoking the Codex runner (codex-runner.mjs) 
 
 # Codex CLI runtime
 
-The plugin never talks to Codex over a private protocol — it shells out to the
-`codex` binary via one Node entrypoint:
+Run the bundled entrypoint from the project being delegated:
 
 ```
 node "${CLAUDE_PLUGIN_ROOT}/scripts/codex-runner.mjs" <command> [args…]
@@ -29,6 +28,14 @@ directory and call `node` on it directly.
 | `result [job-id]` | Final output of a finished job | Defaults to newest finished |
 | `cancel [job-id]` | Kill an active job | Defaults to newest active |
 
+## Execution paths
+
+An ordinary review uses native `codex exec review`. A focused or adversarial review uses read-only `codex exec` with its target in the prompt: staged, unstaged and untracked changes, or the merge-base-to-HEAD changes for the requested base.
+
+For tasks on Unix, the runner discovers the shared desktop app-server socket, starts or resumes the thread in the current directory and runs the turn through remote exec. Desktop clients connected to that server receive thread notifications. If no daemon is discovered, the runner uses the local app-server, with ordinary exec as a fallback. `--resume-last` selects the latest eligible thread in the current directory.
+
+For tasks and reviews, pass a caller-specified model or reasoning effort using `--model <name>` or `--effort <level>`. Omit unspecified overrides to retain configured or inherited settings.
+
 ## Invariants
 
 - **The runner owns backgrounding.** `--background` makes the runner detach a
@@ -40,7 +47,7 @@ directory and call `node` on it directly.
   `workspace-write`).
 - **Output is verbatim.** Return the runner's stdout to the user as-is. Reviews
   are Codex's own text; task results are Codex's final message, captured
-  reliably via `codex exec -o`.
+  from foreground stdout or the background job's output file.
 - **One call per action.** Do not chain extra reasoning, file reads, or repo
   inspection around the forward — the runner and Codex do that work.
 

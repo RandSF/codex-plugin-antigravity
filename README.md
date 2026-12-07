@@ -37,7 +37,7 @@ So on the `agy` CLI you *additionally* get `/codex:*` slash commands (see below)
 
 Codex is a real autonomous agent, so a non-trivial task (generating files, a refactor, anything with `--write`) legitimately takes **1–3 minutes** — that is Codex working, not the plugin hanging.
 
-- The runner uses `codex exec` (non-interactive) with a `-s` sandbox, so **Codex never pauses for an approval prompt and never waits on stdin**. A foreground run that looks "stuck" is just Codex still thinking. You do **not** need `--dangerously-bypass-approvals-and-sandbox` (the plugin deliberately avoids it — `-s workspace-write` is the safer path and is enough to write files).
+- Tasks and reviews accept `--model <name>` and `--effort <level>`. Omit either flag to inherit the corresponding Codex setting.
 - **A foreground run blocks the terminal** until Codex finishes. That's fine for quick read-only questions.
 - For **`--write` or long / multi-step work, use the background mode**: the runner returns a job ID immediately, then you check `status` and fetch `result`. In Antigravity, just say *"…in the background"* (e.g. "generate the dashboard with Codex in the background"), and the `codex` skill runs it detached and reports the job ID.
 
@@ -111,7 +111,7 @@ In the Antigravity 2.0 app / IDE, use natural language instead (it triggers the 
 
 Everything runs through one host-agnostic entrypoint, `scripts/codex-runner.mjs`, which shells out to `codex exec`:
 
-- **review / adversarial-review** → `codex exec review [--uncommitted | --base <ref>]` (adversarial folds a design-challenge prompt + your focus into the review instructions). Always read-only.
+- **review / adversarial-review** → plain reviews use native `codex exec review`. Focused and adversarial reviews use read-only `codex exec` with the selected Git scope in the prompt.
 - **task** → on Unix (including WSL), the runner obtains the running desktop app-server's socket from `codex app-server daemon version`. It starts a thread in the task directory with the requested sandbox and model, then runs the prompt on that server with `codex exec --remote`. Desktop clients connected to the same daemon receive the new thread immediately. Foreground and background tasks use the same discovery path. The bundle includes the [ws](https://github.com/websockets/ws) client.
 - **task --resume-last** → continues the most recently updated eligible conversation in the current directory through the shared server when available.
 - With no running desktop daemon or on a CLI without daemon discovery, tasks use the local app-server and `codex exec`. Local continuation uses `codex exec resume --last`.
@@ -135,7 +135,7 @@ plugins/codex/
   skills/
     codex/SKILL.md                     # ← the interface in the Antigravity IDE/app
     codex-cli-runtime/SKILL.md         # internal runtime contract
-    gpt-5-prompting/SKILL.md           # internal prompt-shaping guidance
+    codex-task-prompting/SKILL.md           # internal prompt-shaping guidance
   commands/                            # /codex:* slash commands (agy CLI / Claude Code only)
   agents/codex-rescue.md               # forwarding subagent (agy CLI / Claude Code only)
   scripts/

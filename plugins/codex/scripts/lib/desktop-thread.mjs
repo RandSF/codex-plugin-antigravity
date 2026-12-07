@@ -55,7 +55,7 @@ async function requestSocket(client, id, method, params, timeoutMs = 15000) {
   }
 }
 
-export async function prepareSharedDesktopThread({ socket, cwd, name, sandbox, model, resumeLast }) {
+export async function prepareSharedDesktopThread({ socket, cwd, name, sandbox, model, effort, resumeLast }) {
   if (!isAbsolute(socket)) throw new Error("Desktop socket path must be absolute");
   const client = new WebSocket("ws://localhost/", {
     createConnection: () => connect({ path: socket }),
@@ -68,6 +68,7 @@ export async function prepareSharedDesktopThread({ socket, cwd, name, sandbox, m
     });
     client.send(JSON.stringify({ method: "initialized" }));
     const settings = { cwd, sandbox, model, approvalPolicy: "never" };
+    if (effort) settings.config = { model_reasoning_effort: effort };
     if (resumeLast) {
       const filter = {
         cwd, limit: 1, sortKey: "updated_at", currentAccountOnly: true,
@@ -102,7 +103,7 @@ export async function prepareSharedDesktopThread({ socket, cwd, name, sandbox, m
 
 // A standalone app-server creates a desktop-listable thread in its working
 // directory. Naming the empty thread persists it before exec resumes it by ID.
-export async function createDesktopThread({ cwd, name, sandbox, model }) {
+export async function createDesktopThread({ cwd, name, sandbox, model, effort }) {
   const child = spawn(resolveCodexBin(), ["app-server"], {
     cwd,
     stdio: ["pipe", "pipe", "ignore"]
@@ -131,7 +132,9 @@ export async function createDesktopThread({ cwd, name, sandbox, model }) {
       clientInfo: { name: "antigravity_codex", version: "1" }
     });
     child.stdin.write(JSON.stringify({ method: "initialized" }) + "\n");
-    const { thread } = await request("thread/start", { sandbox, model });
+    const settings = { sandbox, model };
+    if (effort) settings.config = { model_reasoning_effort: effort };
+    const { thread } = await request("thread/start", settings);
     await request("thread/name/set", { threadId: thread.id, name });
     return thread.id;
   } finally {

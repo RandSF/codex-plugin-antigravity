@@ -69,6 +69,7 @@ function parseFlags(tokens, valueFlags = []) {
     if (t.startsWith("--")) {
       const name = t.slice(2);
       if (valueFlags.includes(name)) {
+        if (name === "effort" && (!tokens[i + 1]?.trim() || tokens[i + 1].startsWith("--"))) throw new Error("--effort requires a level");
         flags[name] = tokens[++i] ?? "";
       } else {
         flags[name] = true;
@@ -128,7 +129,7 @@ function cmdSetup(tokens) {
 // ---------------------------------------------------------------------------
 
 function cmdReview(kind, tokens) {
-  const { flags, rest } = parseFlags(tokens, ["base", "scope", "model"]);
+  const { flags, rest } = parseFlags(tokens, ["base", "scope", "model", "effort"]);
   const focus = rest.join(" ").trim();
   const background = Boolean(flags.background);
   const scope = flags.scope || "auto";
@@ -145,16 +146,20 @@ function cmdReview(kind, tokens) {
     return 0;
   }
 
-  // adversarial-review folds its framing + any focus text into a custom prompt.
+  const custom = kind === "adversarial-review" || Boolean(focus);
   let prompt = null;
-  if (kind === "adversarial-review") {
-    prompt = ADVERSARIAL_PREAMBLE + (focus ? `Extra focus from the user: ${focus}\n` : "");
-  } else if (focus) {
-    prompt = focus; // plain review normally has none, but pass through if given
+  if (custom) {
+    const scopeText = target.scope === "branch"
+      ? `Review only committed changes from the merge base of ${JSON.stringify(target.base)} and HEAD through HEAD. Exclude working-tree changes.`
+      : "Review the staged, unstaged and untracked changes in this repository.";
+    prompt = [scopeText, kind === "adversarial-review" ? ADVERSARIAL_PREAMBLE : "Report actionable findings with file and line references.",
+      focus && `Requested focus: ${focus}`].filter(Boolean).join("\n");
   }
 
   const args = buildCodexArgs({
-    kind: "review",
+    kind: custom ? "exec" : "review",
+    sandbox: "read-only",
+    effort: flags.effort,
     cwd: CWD,
     prompt,
     model: flags.model || null,
@@ -191,7 +196,7 @@ async function cmdTask(tokens) {
   const write = Boolean(flags.write);
   const sandbox = flags.sandbox || (write ? "workspace-write" : "read-only");
   const resumeLast = Boolean(flags["resume-last"]);
-  const settings = { cwd: CWD, name: shorten(prompt), sandbox, model: flags.model || null };
+  const settings = { cwd: CWD, name: shorten(prompt), sandbox, model: flags.model || null, effort: flags.effort };
   let threadId;
   let socket = desktopSocket();
   if (socket) {
@@ -218,6 +223,7 @@ async function cmdTask(tokens) {
     prompt,
     model: flags.model || null,
     sandbox,
+    effort: flags.effort,
     resumeLast,
     threadId,
     socket,
