@@ -15,6 +15,7 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { buildCodexArgs, codexAuthStatus, codexVersion, runCodexSync, runCodexToLog } from "./lib/codex.mjs";
+import { createDesktopThread, prepareSharedDesktopThread, desktopSocket } from "./lib/desktop-thread.mjs";
 import { describeReviewTarget, isGitRepo } from "./lib/git.mjs";
 import {
   createJob,
@@ -179,7 +180,7 @@ function cmdReview(kind, tokens) {
 // task (rescue / delegation)
 // ---------------------------------------------------------------------------
 
-function cmdTask(tokens) {
+async function cmdTask(tokens) {
   const { flags, rest } = parseFlags(tokens, ["model", "effort", "sandbox"]);
   const prompt = rest.join(" ").trim();
   if (!prompt) {
@@ -190,6 +191,26 @@ function cmdTask(tokens) {
   const write = Boolean(flags.write);
   const sandbox = flags.sandbox || (write ? "workspace-write" : "read-only");
   const resumeLast = Boolean(flags["resume-last"]);
+  const settings = { cwd: CWD, name: shorten(prompt), sandbox, model: flags.model || null };
+  let threadId;
+  let socket = desktopSocket();
+  if (socket) {
+    try {
+      threadId = await prepareSharedDesktopThread({ ...settings, socket, resumeLast });
+    } catch (err) {
+      // The daemon can exit between discovery and connect. Only retry when
+      // the connection never opened and no thread could have been created.
+      if (process.env.CODEX_DESKTOP_SOCKET || !["ECONNREFUSED", "ENOENT"].includes(err.code)) throw err;
+      socket = null;
+    }
+  }
+  if (!threadId && !resumeLast) {
+    try {
+      threadId = await createDesktopThread(settings);
+    } catch (err) {
+      process.stderr.write(`Desktop thread setup failed (${err.message}); using ordinary codex exec.\n`);
+    }
+  }
 
   const args = buildCodexArgs({
     kind: "exec",
@@ -198,6 +219,8 @@ function cmdTask(tokens) {
     model: flags.model || null,
     sandbox,
     resumeLast,
+    threadId,
+    socket,
     skipGitCheck: !isGitRepo(CWD)
   });
 

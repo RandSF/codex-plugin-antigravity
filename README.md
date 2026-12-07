@@ -112,7 +112,9 @@ In the Antigravity 2.0 app / IDE, use natural language instead (it triggers the 
 Everything runs through one host-agnostic entrypoint, `scripts/codex-runner.mjs`, which shells out to `codex exec`:
 
 - **review / adversarial-review** → `codex exec review [--uncommitted | --base <ref>]` (adversarial folds a design-challenge prompt + your focus into the review instructions). Always read-only.
-- **task** → `codex exec [-s read-only|workspace-write] [resume --last] -o <file> "<prompt>"`; the final message is captured reliably via `-o`.
+- **task** → on Unix (including WSL), the runner obtains the running desktop app-server's socket from `codex app-server daemon version`. It starts a thread in the task directory with the requested sandbox and model, then runs the prompt on that server with `codex exec --remote`. Desktop clients connected to the same daemon receive the new thread immediately. Foreground and background tasks use the same discovery path. The bundle includes the [ws](https://github.com/websockets/ws) client.
+- **task --resume-last** → continues the most recently updated eligible conversation in the current directory through the shared server when available.
+- With no running desktop daemon or on a CLI without daemon discovery, tasks use the local app-server and `codex exec`. Local continuation uses `codex exec resume --last`.
 - **background jobs** → the runner detaches a child process, tracks it under `${CODEX_HOME:-~/.codex}/antigravity-plugin/jobs/`, and `status` / `result` / `cancel` read that store.
 
 Because the runner only depends on the `codex` binary (not on any IDE internals), the same runtime works from Antigravity, the `agy` CLI, Claude Code, or a plain terminal.
@@ -121,6 +123,7 @@ Because the runner only depends on the `codex` binary (not on any IDE internals)
 
 - `CODEX_BIN` — path to the codex binary, if it is not on `PATH`.
 - `CODEX_HOME` — Codex home dir (defaults to `~/.codex`); also where background jobs are stored.
+- `CODEX_DESKTOP_SOCKET` — optional override for a custom Unix app-server socket. By default, Codex selects the socket for the current user and Codex home. An explicit override must be an absolute path to a working socket.
 
 ## Layout
 

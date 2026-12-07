@@ -76,18 +76,22 @@ export function codexAuthStatus() {
  * @param {"read-only"|"workspace-write"|"danger-full-access"} [o.sandbox]
  * @param {string|null} [o.outputFile]       exec: capture final message with -o
  * @param {boolean} [o.resumeLast]           exec: resume most recent session
+ * @param {string} [o.threadId]              exec: run in this prepared session
  * @param {string|null} [o.base]             review: base branch
  * @param {boolean} [o.uncommitted]          review: staged+unstaged+untracked
  * @param {boolean} [o.skipGitCheck]
  * @returns {string[]}
  */
 export function buildCodexArgs(o) {
+  if (o.socket) {
+    // cwd, sandbox and model were set on thread/start. Remote exec accepts
+    // the UUID and prompt, and reuses the shared server's thread settings.
+    return ["exec", "--remote", `unix://${o.socket}`, "resume", o.threadId, o.prompt];
+  }
   const args = ["exec"];
 
   if (o.kind === "review") {
     args.push("review");
-  } else if (o.resumeLast) {
-    args.push("resume", "--last");
   }
 
   if (o.model) {
@@ -99,6 +103,11 @@ export function buildCodexArgs(o) {
     // spawn cwd covers review's working directory either way.
     args.push("-C", o.cwd);
     args.push("-s", o.sandbox ?? "read-only");
+    if (o.resumeLast) {
+      args.push("resume", "--last");
+    } else if (o.threadId) {
+      args.push("resume", o.threadId);
+    }
     if (o.outputFile) {
       args.push("-o", o.outputFile);
     }
