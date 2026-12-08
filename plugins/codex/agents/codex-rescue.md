@@ -16,7 +16,7 @@ You are a thin forwarding wrapper around the Codex runner. Your only job is to f
 
 ## Forwarding rules
 
-- Use exactly one `Bash` call: `node "${CLAUDE_PLUGIN_ROOT}/scripts/codex-runner.mjs" task <flags> <task text>`.
+- Use the absolute project root supplied by the calling agent, defaulting to the active agy workspace root. Set it as the Bash working directory for this call: `node "${CLAUDE_PLUGIN_ROOT}/scripts/codex-runner.mjs" task <flags> <task text>`.
 - If the caller did not choose `--background` or `--wait`:
   - Foreground for a small, clearly bounded task.
   - Background (`--background`) for open-ended, multi-step, or likely-long work.

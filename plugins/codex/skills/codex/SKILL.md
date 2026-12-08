@@ -9,13 +9,15 @@ This skill lets the Antigravity (Gemini) agent hand work to **OpenAI Codex** by
 running a bundled Node runner in the terminal. Everything goes through one
 entrypoint that shells out to `codex exec`.
 
+Use the active agy project root as the working directory for runner calls unless the user selects another project. Take the absolute project path from the current chat’s workspace context and pass it to any forwarding agent. Set the terminal tool’s working directory explicitly, or prefix the runner command with `cd -- "<project-root>" &&`. A shell opened in a subdirectory or the plugin installation directory may otherwise assign the thread to the wrong project.
+
 **First, resolve the runner path once** (global install first, then workspace),
-and reuse it for every call this session:
+and reuse it for calls in that project. Run this example from the selected project root:
 
 ```bash
 RUNNER="$HOME/.gemini/config/plugins/codex/scripts/codex-runner.mjs"
-[ -f "$RUNNER" ] || RUNNER=".agents/plugins/codex/scripts/codex-runner.mjs"
-[ -f "$RUNNER" ] || RUNNER="_agents/plugins/codex/scripts/codex-runner.mjs"
+[ -f "$RUNNER" ] || RUNNER="$PWD/.agents/plugins/codex/scripts/codex-runner.mjs"
+[ -f "$RUNNER" ] || RUNNER="$PWD/_agents/plugins/codex/scripts/codex-runner.mjs"
 node "$RUNNER" <command> [args…]
 ```
 

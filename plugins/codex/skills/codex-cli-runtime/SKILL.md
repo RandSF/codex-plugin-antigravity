@@ -5,7 +5,7 @@ description: Internal contract for invoking the Codex runner (codex-runner.mjs) 
 
 # Codex CLI runtime
 
-Run the bundled entrypoint from the project being delegated:
+Run the bundled entrypoint with the active agy project root as its working directory unless the caller selects another project. The runner uses its process working directory for new threads and for directory-scoped continuation. For example, an agy project at `/work/demo` should invoke the runner with cwd `/work/demo`, even when the task concerns `/work/demo/src`. A desktop client with that project open on the same daemon can then show the new task in its project sidebar.
 
 ```
 node "${CLAUDE_PLUGIN_ROOT}/scripts/codex-runner.mjs" <command> [args…]
